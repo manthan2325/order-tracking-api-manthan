@@ -40,3 +40,12 @@ class OrderCreate(BaseModel):
 
         return self
     
+
+OrderStatus = Literal["CREATED","IN_TRANSIT"]
+
+class OrderResponse(BaseModel):
+    order_id : str
+    status : OrderStatus
+    total : Decimal
+
+
