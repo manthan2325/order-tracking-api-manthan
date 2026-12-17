@@ -27,9 +27,7 @@ class CourierGateway:
         self.timeout = timeout
         self.limiter = limiter
 
-    async def fetch_one(
-        self, base_url: str, order_id: str
-    ) -> CourierTracking:
+    async def fetch_one(self, base_url: str, order_id: str) -> CourierTracking:
         safe_id = quote(order_id, safe="")
         url = f"{base_url.rstrip('/')}/tracking/{safe_id}"
 
@@ -41,13 +39,9 @@ class CourierGateway:
                 )
                 response.raise_for_status()
             except (TimeoutError, httpx.TimeoutException) as exc:
-                raise CourierCallFailed(
-                    f"timeout after {self.timeout:g}s"
-                ) from exc
+                raise CourierCallFailed(f"timeout after {self.timeout:g}s") from exc
             except httpx.HTTPStatusError as exc:
-                raise CourierCallFailed(
-                    f"HTTP {exc.response.status_code}"
-                ) from exc
+                raise CourierCallFailed(f"HTTP {exc.response.status_code}") from exc
             except httpx.RequestError as exc:
                 raise CourierCallFailed("courier connection failed") from exc
 
@@ -76,8 +70,6 @@ class CourierGateway:
             elif isinstance(outcome, BaseException):
                 raise outcome
             else:
-                results.append(
-                    {"courier": courier, **outcome.model_dump()}
-                )
+                results.append({"courier": courier, **outcome.model_dump()})
 
         return results, errors

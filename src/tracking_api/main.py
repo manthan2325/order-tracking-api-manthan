@@ -1,4 +1,13 @@
-from fastapi import FastAPI, status, Response, Query, HTTPException, APIRouter, Depends
+from fastapi import (
+    FastAPI,
+    status,
+    Response,
+    Request,
+    Query,
+    HTTPException,
+    APIRouter,
+    Depends,
+)
 from typing import Annotated
 from .models import OrderCreate, OrderResponse, OrderStatus
 from .repository import OrderRecord, OrderRepository
@@ -60,6 +69,14 @@ RepositoryDep = Annotated[OrderRepository, Depends(get_repository)]
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "version": VERSION}
+
+
+@app.get("/ready")
+def ready(request: Request) -> dict[str, str]:
+    gateway = getattr(request.app.state, "courier_gateway", None)
+    if gateway is None or gateway.client.is_closed:
+        raise HTTPException(status_code=503, detail="Tracking gateway is unavailable")
+    return {"status": "ready"}
 
 
 def get_order_or_404(order_id: str, repository: OrderRepository) -> OrderRecord:

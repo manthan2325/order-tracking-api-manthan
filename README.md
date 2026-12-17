@@ -55,3 +55,36 @@ HTTP endpoints. An accepted event receives 202 and updates the order in a
 background task. A repeated event ID receives 202 with `duplicate: true`;
 older updates leave newer tracking state intact. Orders, associations, and
 event IDs live in one server process and are cleared on restart.
+
+## M09: API tests, request tracing, and container
+
+```bash
+python -m pip install -e '.[test]'
+python -m pytest -q --cov --cov-fail-under=90
+```
+
+The tests use an isolated in-memory repository and mock courier HTTP calls.
+For local serving with the same logging format as the container, copy
+`.env.example` to `.env`, set your local credentials, and run:
+
+```bash
+python -m uvicorn tracking_api.main:app --app-dir src --no-access-log --log-config logging.json
+```
+
+A supplied `X-Request-ID` is accepted when it consists of 1–128 ASCII
+letters, digits, dots, underscores, or hyphens. Otherwise the service
+generates one. Responses include `X-Request-ID` and `X-Process-Time-ms`.
+The request ID is also available to log formatting and in every error body.
+`/health` checks liveness. `/ready` checks the shared gateway's HTTP client
+without pinging upstream couriers.
+
+```bash
+docker build -t tracking-api .
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -e 'API_KEYS=["local-demo-key"]' \
+  -e WEBHOOK_SECRET=local-demo-webhook-secret tracking-api
+```
+
+After it starts, run `curl -i -H 'X-Request-ID: demo-123' http://127.0.0.1:8000/ready`.
+Set the three courier base URLs to container-reachable hosts if you want to
+exercise tracking from the container.

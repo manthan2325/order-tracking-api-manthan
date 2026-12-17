@@ -1,4 +1,3 @@
-
 import logging
 from collections.abc import Mapping
 
@@ -9,9 +8,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
 
+
 class OrderNotFound(Exception):
 
-    def __init__(self,order_id: str) -> None:
+    def __init__(self, order_id: str) -> None:
         super().__init__(f"Order {order_id} not found")
 
 
@@ -83,7 +83,7 @@ def install_error_handlers(app: FastAPI) -> None:
     async def handle_http_error(
         request: Request, exc: StarletteHTTPException
     ) -> JSONResponse:
-        if exc.status_code >= 500:
+        if exc.status_code == 500:
             return await handle_unexpected_error(request, exc)
 
         message = exc.detail if isinstance(exc.detail, str) else "Request failed"
@@ -93,12 +93,14 @@ def install_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    async def handle_unexpected_error(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
-        logger.error(
-            "Unexpected error request_id=%s",
-            request.state.request_id,
-            exc_info=exc,
-        )
-        return error_response(request, 500, "INTERNAL", "Internal server error")
+    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        return unexpected_error_response(request, exc)
+
+
+def unexpected_error_response(request: Request, exc: Exception) -> JSONResponse:
+    logger.error(
+        "Unexpected error request_id=%s",
+        request.state.request_id,
+        exc_info=exc,
+    )
+    return error_response(request, 500, "INTERNAL", "Internal server error")

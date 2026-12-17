@@ -39,8 +39,6 @@ def test_one_timeout_keeps_the_other_courier_results():
             "swiftkart",
             "dashline",
         ]
-        assert errors == [
-            {"courier": "bluepost", "reason": "timeout after 2s"}
-        ]
+        assert errors == [{"courier": "bluepost", "reason": "timeout after 2s"}]
 
     asyncio.run(run_test())
