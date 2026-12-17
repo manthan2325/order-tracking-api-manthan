@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     courier_timeout_seconds: float = Field(default=2.0, gt=0)
     webhook_secret: SecretStr
 
+    swiftkart_base_url: str = "http://127.0.0.1:8001"
+    bluepost_base_url: str = "http://127.0.0.1:8002"
+    dashline_base_url: str = "http://127.0.0.1:8003"
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

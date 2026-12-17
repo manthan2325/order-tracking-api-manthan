@@ -9,10 +9,43 @@ from.errors import (InvalidOrderState, OrderNotFound, install_error_handlers)
 from.middleware import install_request_id_middleware
 
 
+import asyncio
+from contextlib import asynccontextmanager
+
+import httpx
+
+from .config import get_settings
+from .couriers import CourierGateway
+from .deps import get_courier_gateway
+
+
+
 VERSION = "0.1.0"
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+
+    async with httpx.AsyncClient(
+        timeout=settings.courier_timeout_seconds
+    ) as client:
+        app.state.courier_gateway = CourierGateway(
+            client=client,
+            base_urls={
+                "swiftkart": settings.swiftkart_base_url,
+                "bluepost": settings.bluepost_base_url,
+                "dashline": settings.dashline_base_url,
+            },
+            timeout=settings.courier_timeout_seconds,
+            limiter=asyncio.Semaphore(3),
+        )
+        yield
+
+
 app = FastAPI(
     title = "Unified Order Tracking API",
-    version = VERSION
+    version = VERSION,
+    lifespan=lifespan,
 )
 
 install_request_id_middleware(app)
@@ -82,6 +115,31 @@ def cancel_order(order_id: str,repository: RepositoryDep) -> Response:
     repository.remove(order_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+
+GatewayDep = Annotated[CourierGateway, Depends(get_courier_gateway)]
+
+
+@v1_router.get("/orders/{order_id}/tracking")
+async def track_order(
+    order_id: str,
+    response: Response,
+    repository: RepositoryDep,
+    gateway: GatewayDep,
+) -> dict[str, object]:
+    get_order_or_404(order_id, repository)
+
+    results, errors = await gateway.fetch_all(order_id)
+    partial = bool(errors)
+
+    if partial:
+        response.headers["X-Partial-Result"] = "true"
+
+    return {
+        "order_id": order_id,
+        "results": results,
+        "errors": errors,
+        "partial": partial,
+    }
 
 
 app.include_router(v1_router)

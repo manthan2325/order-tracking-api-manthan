@@ -4,6 +4,9 @@ from fastapi import Depends, Header, HTTPException, status
 from .repository import OrderRepository
 from typing import Annotated
 
+from .couriers import CourierGateway
+
+
 _repository = OrderRepository()
 
 def get_repository() -> OrderRepository:
@@ -22,3 +25,6 @@ def require_api_key(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid API key",
         )
+
+def get_courier_gateway(request: Request) -> CourierGateway:
+    return request.app.state.courier_gateway
