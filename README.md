@@ -39,3 +39,19 @@ Measured locally over 10 rounds with 20 tracking requests per round and a
 
 Both nonblocking modes kept health probes responsive. Their relative timings
 vary with scheduling and network overhead.
+
+## M08: Signed courier webhooks
+
+`POST /v1/webhooks/courier` uses the courier signature as its credential.
+Sign the exact request bytes with HMAC-SHA256 using `WEBHOOK_SECRET` and pass
+`X-Signature: sha256=<hex digest>`. A different JSON encoding produces a
+different signature. Invalid signatures return 401, invalid event data returns
+422, and an unknown AWB returns 404.
+
+When a shipment is associated with an order, call
+`repository.register_shipment(order_id, awb)` from the booking integration.
+This milestone supplies the in-memory association but does not add booking
+HTTP endpoints. An accepted event receives 202 and updates the order in a
+background task. A repeated event ID receives 202 with `duplicate: true`;
+older updates leave newer tracking state intact. Orders, associations, and
+event IDs live in one server process and are cleared on restart.
